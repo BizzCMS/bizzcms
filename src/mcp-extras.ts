@@ -90,11 +90,12 @@ const rpcText = (id: unknown, value: unknown, isError = false, changed = false) 
   return new Response(JSON.stringify({ jsonrpc: '2.0', id: id ?? null, result: { content: [{ type: 'text', text }], ...(isError ? { isError: true } : {}) } }), { headers })
 }
 
-function jsonResponse(res: Response, body: unknown, changed: boolean): Response {
+/** `changed`: true, or the write tool's name (create_posts, publish_pages, …), which the Webhooks plugin reads. */
+function jsonResponse(res: Response, body: unknown, changed: boolean | string): Response {
   const headers = new Headers(res.headers)
   headers.delete('content-length')
   headers.set('content-type', 'application/json')
-  if (changed) headers.set(CONTENT_CHANGED, '1')
+  if (changed) headers.set(CONTENT_CHANGED, typeof changed === 'string' ? changed : '1')
   return new Response(JSON.stringify(body), { status: res.status, headers })
 }
 
@@ -277,5 +278,5 @@ export async function mcpWithExtras(request: Request, db: D1Database, upstream: 
       if (content) content.text = JSON.stringify(doc, null, 2)
     }
   }
-  return jsonResponse(res, json, true)
+  return jsonResponse(res, json, name)
 }

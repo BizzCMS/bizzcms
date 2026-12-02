@@ -4,6 +4,9 @@ All notable changes to BizzCMS. Versions follow [semantic versioning](https://se
 
 ## [Unreleased]
 
+### Added
+- **Webhooks plugin** (`src/plugins/webhooks.ts`, Admin › Plugins › Webhooks): calls up to three URLs, for example a Netlify, Vercel or Cloudflare Pages build hook, when content is saved, published, unpublished or deleted in the editor (also Content list bulk actions), through the REST API or through MCP (MCP write answers now carry the tool name in `x-bizz-content-changed`). Events per URL set: on save, on publish and unpublish, on delete. JSON body with event, collection, id, source (admin, api, mcp) and site; optional secret signs each call (`x-bizzcms-signature: sha256=…`). Changes from one save go out as one call, after the editor's answer, 10-second limit, no retries. **Send a test call** button and **Last calls** list (last 20 shown, 200 kept in `bizz_webhook_log`, URLs shortened). See [docs/webhooks.md](docs/webhooks.md).
+
 ## [0.2.15] - 2026-11-25
 
 ### Added

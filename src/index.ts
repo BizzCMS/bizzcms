@@ -27,6 +27,7 @@ import { envForSection, withSectionTabs, primeSidebarCounts, clearSidebarCounts 
 import { withMediaUsage } from './dashboard-media'
 import { contentGuardRoute } from './content-guard'
 import { seoPlugin, seoAdminRoute } from './plugins/seo'
+import { webhooksPlugin, webhooksAdminRoute, bindWebhooks, noteAdminWrite, probeAdminWrite, noteMcpWrite } from './plugins/webhooks'
 import { isAdminSession, isSignedIn } from './session'
 
 registerCollections([pages, posts, categories])
@@ -55,7 +56,7 @@ type RegisteredPlugin = NonNullable<NonNullable<SonicJSConfig['plugins']>['regis
 const cms = createSonicJSApp({
   name: 'BizzCMS',
   version: metadata.version,
-  plugins: { register: [readOnlyMcp as unknown as RegisteredPlugin, googleAnalyticsPlugin as unknown as RegisteredPlugin, socialSharePlugin as unknown as RegisteredPlugin, seoPlugin as unknown as RegisteredPlugin] },
+  plugins: { register: [readOnlyMcp as unknown as RegisteredPlugin, googleAnalyticsPlugin as unknown as RegisteredPlugin, socialSharePlugin as unknown as RegisteredPlugin, seoPlugin as unknown as RegisteredPlugin, webhooksPlugin as unknown as RegisteredPlugin] },
   email: { providerName: 'console', from: 'BizzCMS <noreply@bizzcms.local>' }
 })
 // Admin › MCP Server in the sidebar (the engine leaves its MCP plugin out of the menu).
@@ -87,6 +88,8 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     if (passwordMismatch) return passwordMismatch
     const db = (env as unknown as { DB: D1Database }).DB
     const upstream = (r: Request) => finishUpstream(ctx, cms.fetch(r, envKeepPublishDate(env), ctx))
+    // Webhooks plugin: the engine's content events (API, MCP) need the database and site address (src/plugins/webhooks.ts).
+    bindWebhooks(db, request)
     // MCP write access: apply DB-backed per-collection settings before /mcp calls and the admin dashboard.
     if ((path === '/mcp' && request.method === 'POST') || path === '/admin/mcp') await applyMcpAccess(mcpOptions, db, MCP_COLLECTIONS)
     // MCP admin: POST /admin/mcp/access (save) and GET /admin/mcp (inject write-access section).
@@ -94,7 +97,12 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     if (mcpAccess) return mcpAccess.headers.get('content-type')?.includes('text/html') ? applyBranding(mcpAccess, path) : mcpAccess
     // MCP calls: publish dates, unique slugs, upload_media, cache renewal after writes (src/mcp-extras.ts).
     // Nothing is ever deleted through MCP: delete_* calls are refused and the tools are hidden (src/plugins/mcp-guard.ts).
-    if (path === '/mcp' && request.method === 'POST') return mcpGuard(request, req => mcpWithExtras(req, db, upstream))
+    if (path === '/mcp' && request.method === 'POST') {
+      const mcpResponse = await mcpGuard(request, req => mcpWithExtras(req, db, upstream))
+      // Webhooks plugin: MCP writes save without the engine's content events; their tool name is on the answer.
+      noteMcpWrite(db, request, mcpResponse, ctx)
+      return mcpResponse
+    }
     // Blog / News counts for the sidebar, drawn by the server (src/sections.ts).
     if (path.startsWith('/admin')) await primeSidebarCounts(db, (env as unknown as { CACHE_KV?: KVNamespace }).CACHE_KV, ctx)
     // Google Analytics plugin: install + after-save redirect (see src/plugins/google-analytics.ts).
@@ -103,6 +111,9 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     // Social Share plugin: install + after-save redirect (src/plugins/social-share.ts).
     const shareRoute = await shareAdminRoute(request, path, db, () => isAdminSession(request, upstream))
     if (shareRoute) return shareRoute
+    // Webhooks plugin: install, after-save redirect, "Send a test call" (src/plugins/webhooks.ts).
+    const hooksRoute = await webhooksAdminRoute(request, path, db, () => isAdminSession(request, upstream))
+    if (hooksRoute) return hooksRoute
     // Post editor: categories and tags for the multiselects (src/taxonomy.ts).
     const taxonomy = await taxonomyRoute(request, path, db, () => isSignedIn(request, upstream))
     if (taxonomy) return taxonomy
@@ -131,11 +142,15 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     // Never let a save blank a post or page that has text (src/content-guard.ts).
     const guarded = await contentGuardRoute(request, path, db)
     if (guarded) return guarded
+    // Webhooks plugin: the editor's status and the item's published state, read before the save (src/plugins/webhooks.ts).
+    const webhookProbe = await probeAdminWrite(db, request, path)
     // Posts list by section (Blog | News): src/sections.ts.
     // Dashboard Media Files count and size from the media documents (src/dashboard-media.ts).
     const response = await withMediaUsage(await withSectionTabs(await finishUpstream(ctx, cms.fetch(request, envKeepPublishDate(envForContentSort(envForSection(env, request, path), request, path)), ctx)), request, path, db), path, db)
     // Content created, saved or deleted: the sidebar counts are counted again on the next page.
     if (request.method !== 'GET' && path.startsWith('/admin/content')) await clearSidebarCounts((env as unknown as { CACHE_KV?: KVNamespace }).CACHE_KV, ctx)
+    // Webhooks plugin: admin saves, publishes and deletes call the site's webhook URLs after this answer.
+    noteAdminWrite(db, request, response.status, ctx, webhookProbe)
     // After upstream's startup seeding has run: replace its SonicJS welcome post.
     await ensureBizzWelcome((env as unknown as { DB: D1Database }).DB).catch(e => console.error('welcome post', e))
     return applyBranding(withCacheTab(withErrorsTab(withApiTab(await brandApiSpec(await withGoogleAnalytics(response, request, db), path), path), path), path), path)

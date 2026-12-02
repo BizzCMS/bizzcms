@@ -98,6 +98,7 @@ The highlights are below; the full list is in [docs/features.md](docs/features.m
 - **Google Analytics plugin** with a consent banner: nothing loads until the visitor accepts (Consent Mode v2).
 - **Languages plugin**: one site in several languages, each on its own addresses ([docs/languages.md](docs/languages.md)).
 - **Directory plugin**: a company directory with search, filters, region and city pages and a company portal ([docs/directory.md](docs/directory.md)).
+- **Webhooks plugin**: calls your URLs when content is saved, published or deleted, so a site on Netlify, Vercel or Cloudflare Pages rebuilds itself ([docs/webhooks.md](docs/webhooks.md)).
 
 ## Works with Lucy
 
@@ -143,6 +144,7 @@ BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for t
 - [Analytics plugin](docs/analytics.md)
 - [Languages plugin](docs/languages.md)
 - [Directory plugin](docs/directory.md)
+- [Webhooks plugin](docs/webhooks.md)
 - [Abuse guard](docs/abuse-guard.md)
 - [Local development](docs/local-development.md)
 - [Changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md)

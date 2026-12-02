@@ -59,6 +59,10 @@ Everything below is in BizzCMS today. See the [changelog](../CHANGELOG.md) for w
 
 - **Your own visitor statistics** in the admin, without cookies and without personal data, so no consent banner is needed: visits, visitors, daily chart, pages, referrers, countries, devices and campaigns. Bots are not counted. See [docs/analytics.md](analytics.md).
 
+## Webhooks (plugin)
+
+- **Rebuild your site on publish**: BizzCMS calls up to three URLs (for example a Netlify, Vercel or Cloudflare Pages build hook) when content is saved, published, unpublished or deleted, from the editor, the REST API or MCP. Optional signed calls, a test button and a list of the last calls. See [docs/webhooks.md](webhooks.md).
+
 ## Admin
 
 - Clean, calm admin in **light and dark mode**, one design and one button style throughout.
