@@ -6,6 +6,11 @@ All notable changes to BizzCMS. Versions follow [semantic versioning](https://se
 
 ### Added
 - **Webhooks plugin** (`src/plugins/webhooks.ts`, Admin › Plugins › Webhooks): calls up to three URLs, for example a Netlify, Vercel or Cloudflare Pages build hook, when content is saved, published, unpublished or deleted in the editor (also Content list bulk actions), through the REST API or through MCP (MCP write answers now carry the tool name in `x-bizz-content-changed`). Events per URL set: on save, on publish and unpublish, on delete. JSON body with event, collection, id, source (admin, api, mcp) and site; optional secret signs each call (`x-bizzcms-signature: sha256=…`). Changes from one save go out as one call, after the editor's answer, 10-second limit, no retries. **Send a test call** button and **Last calls** list (last 20 shown, 200 kept in `bizz_webhook_log`, URLs shortened). See [docs/webhooks.md](docs/webhooks.md).
+- **Deploy to Cloudflare button** (README, [docs/deploy.md](docs/deploy.md)): copies BizzCMS into the deployer's GitHub account, creates the D1 database, R2 bucket and KV namespace, asks for `BETTER_AUTH_SECRET`, `JWT_SECRET` and `SETUP_CODE` (listed in `.dev.vars.example`, described in package.json) and deploys. New `npm run deploy` applies the D1 migrations by binding name, then deploys.
+- **First administrator on a new site** (`src/install.ts`): `/auth/setup` creates the first administrator with the `SETUP_CODE` secret. It works only while the site has no users (one conditional insert, so two submits can't make two admins) and answers 404 afterwards. The sign-in page sends a site with no users there. No code set: the page says how to add one. Ten wrong codes per address lock it for 15 minutes. Public sign-up stays closed.
+
+### Changed
+- **`wrangler.toml` is deploy-ready**: Worker `bizzcms`, database `bizzcms`, bucket `bizzcms-media`, `workers_dev = true`, `ENVIRONMENT = "production"`. Local development is unchanged: placeholder IDs, local media in `bizzcms-local-media` (`preview_bucket_name`), and `npm run setup` adds `ENVIRONMENT="development"` and `CORS_ORIGINS` to `.dev.vars`. Existing local installs: run `npm run setup` once.
 
 ## [0.2.15] - 2026-11-25
 

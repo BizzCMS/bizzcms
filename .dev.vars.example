@@ -1,0 +1,5 @@
+# Secrets for a deployed site. Deploy to Cloudflare asks for each one; by hand: npx wrangler secret put <NAME>.
+# Locally npm run setup writes .dev.vars for you; you don't need this file.
+BETTER_AUTH_SECRET=
+JWT_SECRET=
+SETUP_CODE=

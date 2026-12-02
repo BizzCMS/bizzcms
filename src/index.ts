@@ -29,6 +29,7 @@ import { contentGuardRoute } from './content-guard'
 import { seoPlugin, seoAdminRoute } from './plugins/seo'
 import { webhooksPlugin, webhooksAdminRoute, bindWebhooks, noteAdminWrite, probeAdminWrite, noteMcpWrite } from './plugins/webhooks'
 import { isAdminSession, isSignedIn } from './session'
+import { installRoute } from './install'
 
 registerCollections([pages, posts, categories])
 
@@ -81,6 +82,9 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
         headers: { 'content-type': 'text/html; charset=utf-8' }
       })
     }
+    // A new site has no users: /auth/setup creates the first administrator with the SETUP_CODE secret (src/install.ts).
+    const install = await installRoute(request, path, env as unknown as Parameters<typeof installRoute>[2])
+    if (install) return install
     const blocked = blockedRoute(path)
     if (blocked) return blocked
     // Registration needs a matching "Repeat password" (checked before upstream creates the account).

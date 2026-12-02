@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/BizzCMS/bizzcms"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
+</p>
+
+<p align="center">
   <a href="https://bizzcms.com"><img src="docs/images/site-home.png" alt="bizzcms.com, built and run on BizzCMS" width="900"></a>
 </p>
 
@@ -131,6 +135,8 @@ No Cloudflare account is needed locally: D1, R2 and KV are emulated under `.wran
 
 BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for the database, R2 for media and KV for caching. Your content stays in your own Cloudflare account.
 
+**Deploy to Cloudflare** (button at the top) copies BizzCMS into your GitHub account, creates the database, media bucket and cache, and deploys it. Then open `/auth/setup` on the new site and create the first administrator with the setup code you chose. Step by step, and the manual way: [Deploy on Cloudflare](docs/deploy.md).
+
 ## Documentation
 
 - **[Wiki](https://github.com/BizzCMS/bizzcms/wiki)**: step-by-step guides (getting started, deploying, editing, SEO, …)
@@ -146,6 +152,7 @@ BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for t
 - [Directory plugin](docs/directory.md)
 - [Webhooks plugin](docs/webhooks.md)
 - [Abuse guard](docs/abuse-guard.md)
+- [Deploy on Cloudflare](docs/deploy.md)
 - [Local development](docs/local-development.md)
 - [Changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md)
 
