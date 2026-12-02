@@ -12,6 +12,9 @@ All notable changes to BizzCMS. Versions follow [semantic versioning](https://se
 ### Changed
 - **`wrangler.toml` is deploy-ready**: Worker `bizzcms`, database `bizzcms`, bucket `bizzcms-media`, `workers_dev = true`, `ENVIRONMENT = "production"`. Local development is unchanged: placeholder IDs, local media in `bizzcms-local-media` (`preview_bucket_name`), and `npm run setup` adds `ENVIRONMENT="development"` and `CORS_ORIGINS` to `.dev.vars`. Existing local installs: run `npm run setup` once.
 
+### Docs
+- New [docs/frontends.md](docs/frontends.md): use BizzCMS with Netlify, Vercel or Cloudflare Pages: API key, the Astro starter and its deploy buttons, build hooks with the Webhooks plugin, reading the API from your own code (published only, paging, one item by slug, item fields, `/files/` paths, CORS) and troubleshooting.
+
 ## [0.2.15] - 2026-11-25
 
 ### Added

@@ -153,6 +153,7 @@ BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for t
 - [Webhooks plugin](docs/webhooks.md)
 - [Abuse guard](docs/abuse-guard.md)
 - [Deploy on Cloudflare](docs/deploy.md)
+- [Website on Netlify, Vercel or Cloudflare Pages](docs/frontends.md)
 - [Local development](docs/local-development.md)
 - [Changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md)
 

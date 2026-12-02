@@ -49,6 +49,6 @@ npm run deploy
 
 - **Your own domain**: Workers & Pages › your Worker › Settings › Domains & Routes › Add › Custom domain.
 - **Updates**: pull the new version into your repository. With the button's repository, every push to its main branch deploys again; by hand, run `npm run deploy`.
-- **Website on Netlify, Vercel or Cloudflare Pages**: the [Astro starter](https://github.com/BizzCMS/bizzcms-astro-starter) reads your content through the API, and the [Webhooks plugin](webhooks.md) rebuilds it when you publish.
+- **Website on Netlify, Vercel or Cloudflare Pages**: see [Use BizzCMS with Netlify, Vercel or Cloudflare Pages](frontends.md) (the Astro starter, the API and rebuilds on publish).
 - **No administrator and no setup code?** `/auth/setup` explains what to add: a `SETUP_CODE` secret under Workers & Pages › your Worker › Settings › Variables and Secrets.
 - Ten wrong setup codes from one address block the page for 15 minutes.
