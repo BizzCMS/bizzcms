@@ -30,6 +30,7 @@ The quickest start is the [BizzCMS Astro starter](https://github.com/BizzCMS/biz
 | **Netlify** | **Deploy to Netlify** button in the starter's README. It asks for `BIZZCMS_URL`, `BIZZCMS_API_KEY` and `SITE_NAME`, and creates a build hook named BizzCMS. |
 | **Vercel** | **Deploy with Vercel** button in the starter's README. It asks for `BIZZCMS_URL` and `BIZZCMS_API_KEY`. |
 | **Cloudflare Pages** | Fork or copy the starter on GitHub, then Workers & Pages › Create › Pages › Connect to Git. Framework preset **Astro**, build command `npm run build`, output folder `dist`. Add `BIZZCMS_URL` and `BIZZCMS_API_KEY` under Settings › Variables and Secrets. |
+| **GitHub Pages** | Fork or copy the starter on GitHub. Settings › Pages › Source: **GitHub Actions**; Settings › Secrets and variables › Actions: secret `BIZZCMS_API_KEY`, variable `BIZZCMS_URL`. Then Actions › GitHub Pages › Run workflow. |
 
 `BIZZCMS_URL` is your BizzCMS address without a slash at the end, for example `https://cms.example.com`.
 
@@ -41,9 +42,22 @@ Each button copies the starter into your own GitHub account; from then on it is 
    - Netlify: Site configuration › Build & deploy › Build hooks (the Netlify button already made one named BizzCMS)
    - Vercel: Project › Settings › Git › Deploy Hooks
    - Cloudflare Pages: Settings › Builds › Deploy hooks
+   - GitHub Pages: no build hook. Use `https://api.github.com/repos/<user>/<repo>/dispatches` and fill in **GitHub token** in the plugin (see [Webhooks › GitHub](webhooks.md#github-actions-and-github-pages)).
 2. In BizzCMS: **Admin › Plugins › Webhooks**, install it, paste the build hook URL, **Save settings**, then **Send a test call**. A new build should start on the host.
 
 From then on saving, publishing or deleting in BizzCMS rebuilds the site, usually within a minute. You can limit it to publish and delete under the plugin's events. Details: [Webhooks plugin](webhooks.md).
+
+## Other hosts
+
+The starter builds plain files (`npm run build`, folder `dist`, Node 22 or newer), so other static hosts work the same way: set `BIZZCMS_URL` and `BIZZCMS_API_KEY` as environment variables and connect the Git repository.
+
+| Host | Rebuild on publish |
+|---|---|
+| **Render** (Static Site) | Settings › Deploy Hook. Paste that URL into the Webhooks plugin. |
+| **AWS Amplify Hosting** | App settings › Build settings › Incoming webhooks › Create webhook. Paste that URL into the Webhooks plugin. |
+| **Azure Static Web Apps** | Azure adds a GitHub Actions workflow to your repository. Add `repository_dispatch: types: [bizzcms]` under its `on:` and use the GitHub dispatches URL as for GitHub Pages. |
+| **Firebase Hosting** | Deploy with Firebase's GitHub Action (`firebase init hosting:github`), add `repository_dispatch: types: [bizzcms]` to that workflow and use the GitHub dispatches URL. |
+| **DigitalOcean App Platform** | No build hook URL; it builds on every push. To rebuild on publish, build in GitHub Actions as above. |
 
 ## Your own website code
 

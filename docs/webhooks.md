@@ -9,6 +9,7 @@ BizzCMS calls your URLs when content changes, so a website hosted somewhere else
    - Netlify: Site configuration › Build & deploy › Build hooks › Add build hook (`https://api.netlify.com/build_hooks/…`)
    - Vercel: Project › Settings › Git › Deploy Hooks (`https://api.vercel.com/v1/integrations/deploy/…`)
    - Cloudflare Pages: Settings › Builds › Deploy hooks (`https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/…`)
+   - GitHub Actions (for example GitHub Pages): `https://api.github.com/repos/<owner>/<repo>/dispatches` plus the **GitHub token** setting, see [below](#github-actions-and-github-pages).
    - or your own server.
 3. Choose the events (all on by default):
    - **On save**: content created, saved (drafts too), duplicated or changed by a bulk action.
@@ -41,6 +42,22 @@ A `POST` with a JSON body:
 - `source`: `admin` (the editor), `api` (REST API) or `mcp` (AI assistants with MCP write access). MCP calls name the collection but not the item.
 
 Headers: `content-type: application/json`, `user-agent: BizzCMS-Webhooks/1.0`, `x-bizzcms-event: <event>` and, with a secret, `x-bizzcms-signature: sha256=<hex>`.
+
+## GitHub Actions and GitHub Pages
+
+GitHub has no build hook URL. Instead, BizzCMS starts a GitHub Actions workflow through GitHub's API:
+
+1. URL: `https://api.github.com/repos/<owner>/<repo>/dispatches`
+2. **GitHub token**: a fine-grained token for that one repository with **Contents: Read and write** (GitHub › Settings › Developer settings › Personal access tokens › Fine-grained tokens). Give it an end date and renew it when it runs out.
+3. In the repository, the workflow listens for the event `bizzcms`:
+
+```yaml
+on:
+  repository_dispatch:
+    types: [bizzcms]
+```
+
+The workflow must be on the default branch. The Astro starter's `.github/workflows/github-pages.yml` already has this. For this URL BizzCMS sends GitHub's format, `{ "event_type": "bizzcms", "client_payload": { …the JSON above… } }`, so the workflow can read `github.event.client_payload.event`. The secret setting is not used for GitHub; GitHub checks the token instead. A wrong or expired token shows as **Failed 401** under Last calls.
 
 ## Checking the signature
 

@@ -15,6 +15,11 @@
 // Each call is a POST with JSON: { "event": "publish", "events": ["update","publish"], "collection": "posts",
 // "id": "…", "source": "admin" | "api" | "mcp", "site": "https://example.com", "at": "2026-12-02T10:00:00.000Z" }
 // and the headers x-bizzcms-event and, when a secret is set, x-bizzcms-signature: sha256=<HMAC-SHA256 of the body>.
+//
+// GitHub (for example a site on GitHub Pages built by GitHub Actions): a URL of the form
+// https://api.github.com/repos/<owner>/<repo>/dispatches gets GitHub's own format instead:
+// { "event_type": "bizzcms", "client_payload": { the JSON above } } with the GitHub token setting as
+// Authorization: Bearer. The repository's workflow listens with on: repository_dispatch: types: [bizzcms].
 import { definePlugin, PluginServiceClass as PluginService, applySchemaDefaults, renderSchemaFields } from 'bizzcms-core'
 import type { ConfigSchema } from 'bizzcms-core'
 import { schemaOnce } from '../schema-once'
@@ -29,10 +34,17 @@ const SCHEMA = {
   onSave: { type: 'boolean', label: 'On save', description: 'Content created, saved, duplicated or changed by a bulk action (drafts too).', default: true },
   onPublish: { type: 'boolean', label: 'On publish and unpublish', default: true },
   onDelete: { type: 'boolean', label: 'On delete', default: true },
-  secret: { type: 'string', label: 'Secret (optional)', description: 'When set, each call is signed: header x-bizzcms-signature = sha256=HMAC-SHA256 of the body with this secret.', default: '', maxLength: 200, sensitive: true }
+  secret: { type: 'string', label: 'Secret (optional)', description: 'When set, each call is signed: header x-bizzcms-signature = sha256=HMAC-SHA256 of the body with this secret.', default: '', maxLength: 200, sensitive: true },
+  githubToken: { type: 'string', label: 'GitHub token (only for GitHub)', description: 'Needed only for a URL https://api.github.com/repos/OWNER/REPO/dispatches (GitHub Actions, for example a site on GitHub Pages). A fine-grained token for that one repository with Contents: Read and write.', default: '', maxLength: 300, sensitive: true }
 } satisfies ConfigSchema
 
-type Settings = { url1?: unknown; url2?: unknown; url3?: unknown; onSave?: unknown; onPublish?: unknown; onDelete?: unknown; secret?: unknown }
+type Settings = { url1?: unknown; url2?: unknown; url3?: unknown; onSave?: unknown; onPublish?: unknown; onDelete?: unknown; secret?: unknown; githubToken?: unknown }
+
+/** https://api.github.com/repos/<owner>/<repo>/dispatches: GitHub's repository_dispatch, which starts a GitHub Actions workflow. */
+export const isGitHubDispatch = (url: string) => /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/dispatches\/?$/.test(url)
+
+/** GitHub accepts only event_type and client_payload (at most 10 top-level keys; ours has 7). */
+export function gitHubBody(payload: string): string { return JSON.stringify({ event_type: 'bizzcms', client_payload: JSON.parse(payload) }) }
 export type WebhookEvent = 'save' | 'publish' | 'unpublish' | 'delete' | 'test'
 interface Change { event: WebhookEvent; collection?: string; id?: string; source: 'admin' | 'api' | 'mcp' }
 
@@ -199,11 +211,17 @@ async function deliver(db: D1Database, site: string, changes: Change[], settings
   const secret = String(s.secret ?? '').trim()
   const headers: Record<string, string> = { 'content-type': 'application/json', 'user-agent': 'BizzCMS-Webhooks/1.0', 'x-bizzcms-event': main.event }
   if (secret) headers['x-bizzcms-signature'] = `sha256=${await sign(secret, body)}`
+  const githubToken = String(s.githubToken ?? '').trim()
   await Promise.all(urls.map(async url => {
     const started = Date.now()
     let status = 0, error = ''
     try {
-      const res = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(10_000) })
+      const github = isGitHubDispatch(url)
+      if (github && !githubToken) throw new Error('Add a GitHub token in the settings above')
+      const init = github
+        ? { headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${githubToken}`, 'content-type': 'application/json', 'user-agent': 'BizzCMS-Webhooks/1.0', 'x-github-api-version': '2022-11-28' }, body: gitHubBody(body) }
+        : { headers, body }
+      const res = await fetch(url, { method: 'POST', ...init, signal: AbortSignal.timeout(10_000) })
       status = res.status
       await res.body?.cancel().catch(() => null)
       if (!res.ok) error = `HTTP ${res.status}`
