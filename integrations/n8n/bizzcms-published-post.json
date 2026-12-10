@@ -1,0 +1,151 @@
+{
+  "name": "BizzCMS: when a post is published",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## BizzCMS: when a post is published\n\nBizzCMS calls this workflow on every content change (Admin › Plugins › Webhooks). It checks that the call really comes from your BizzCMS, keeps only published posts, reads the post through the BizzCMS API and hands it to your own next step.\n\n**Setup**\n1. Copy this workflow's **Production URL** (BizzCMS webhook node) into BizzCMS › Plugins › Webhooks as a URL, and set a **Secret** there.\n2. Put the same secret into the **Sign the body** node (replace `change-me`).\n3. In **Read the post from BizzCMS**, create a *Header Auth* credential: name `x-api-key`, value an API key from BizzCMS › Plugins › API Keys.\n4. Replace **Your next step** with what you need: a LinkedIn or X post, a newsletter, a Slack message.\n5. Activate the workflow, then **Send a test call** in BizzCMS (test calls stop at *Published post?*) and publish a post.",
+        "height": 460,
+        "width": 420
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e01",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -180]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bizzcms",
+        "options": {}
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e02",
+      "name": "BizzCMS webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e0a"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ JSON.stringify($json.body) }}",
+        "dataPropertyName": "signature",
+        "secret": "change-me"
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e03",
+      "name": "Sign the body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e11",
+              "leftValue": "={{ $json.headers['x-bizzcms-signature'] }}",
+              "rightValue": "=sha256={{ $json.signature }}",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e04",
+      "name": "From your BizzCMS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e12",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "publish",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e13",
+              "leftValue": "={{ $json.body.collection }}",
+              "rightValue": "posts",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e14",
+              "leftValue": "={{ $json.body.id }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e05",
+      "name": "Published post?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, -20]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.site }}/api/content/{{ $json.body.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e06",
+      "name": "Read the post from BizzCMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, -40]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e21", "name": "title", "value": "={{ $json.data.title }}", "type": "string" },
+            { "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e22", "name": "slug", "value": "={{ $json.data.slug }}", "type": "string" },
+            { "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e23", "name": "excerpt", "value": "={{ $json.data.data.excerpt || $json.data.data.seoDescription || '' }}", "type": "string" },
+            { "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e24", "name": "image", "value": "={{ $json.data.data.featuredImage ? ($json.data.data.featuredImage.startsWith('/') ? $('BizzCMS webhook').item.json.body.site + $json.data.data.featuredImage : $json.data.data.featuredImage) : '' }}", "type": "string" },
+            { "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e25", "name": "status", "value": "={{ $json.data.status }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e07",
+      "name": "The post",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1100, -40]
+    },
+    {
+      "parameters": {},
+      "id": "0c8d3a5e-6f1b-4a77-9a5e-1b9c2f3d4e08",
+      "name": "Your next step",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1320, -40]
+    }
+  ],
+  "connections": {
+    "BizzCMS webhook": { "main": [[{ "node": "Sign the body", "type": "main", "index": 0 }]] },
+    "Sign the body": { "main": [[{ "node": "From your BizzCMS?", "type": "main", "index": 0 }]] },
+    "From your BizzCMS?": { "main": [[{ "node": "Published post?", "type": "main", "index": 0 }], []] },
+    "Published post?": { "main": [[{ "node": "Read the post from BizzCMS", "type": "main", "index": 0 }], []] },
+    "Read the post from BizzCMS": { "main": [[{ "node": "The post", "type": "main", "index": 0 }]] },
+    "The post": { "main": [[{ "node": "Your next step", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": false }
+}

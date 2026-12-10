@@ -25,6 +25,10 @@ Keep the key on the host only (an environment variable). Never put it in code th
 
 The quickest start is the [BizzCMS Astro starter](https://github.com/BizzCMS/bizzcms-astro-starter): blog, posts, pages, images, SEO tags, light and dark mode, no JavaScript sent to visitors.
 
+Also available:
+- [BizzCMS Next.js starter](https://github.com/BizzCMS/bizzcms-nextjs-starter): the same site built with Next.js (static export, folder `out`).
+- [bizzcms-astro-loader](https://github.com/BizzCMS/bizzcms-astro-loader): for your own Astro project, loads BizzCMS collections into Astro content collections.
+
 | Host | How |
 |---|---|
 | **Netlify** | **Deploy to Netlify** button in the starter's README. It asks for `BIZZCMS_URL`, `BIZZCMS_API_KEY` and `SITE_NAME`, and creates a build hook named BizzCMS. |
@@ -49,7 +53,7 @@ From then on saving, publishing or deleting in BizzCMS rebuilds the site, usuall
 
 ## Other hosts
 
-The starter builds plain files (`npm run build`, folder `dist`, Node 22 or newer), so other static hosts work the same way: set `BIZZCMS_URL` and `BIZZCMS_API_KEY` as environment variables and connect the Git repository.
+The starters build plain files (`npm run build`, folder `dist` for Astro, `out` for Next.js, Node 22 or newer), so other static hosts work the same way: set `BIZZCMS_URL` and `BIZZCMS_API_KEY` as environment variables and connect the Git repository.
 
 | Host | Rebuild on publish |
 |---|---|

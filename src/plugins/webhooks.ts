@@ -174,10 +174,17 @@ function apiChange(event: WebhookEvent, collection?: string, id?: string): Promi
   return queue(boundDb, boundSite, { event, collection, id, source: 'api' }).catch(e => console.error('[webhooks]', e))
 }
 
+/** A new item's id: after "create" the editor is sent on to /admin/content/<id>/edit (redirect or htmx redirect). */
+export function createdId(response: Response): string | undefined {
+  const to = response.headers.get('location') ?? response.headers.get('hx-redirect') ?? ''
+  return to.match(/\/admin\/content\/([^/?#]+)\/edit/)?.[1]
+}
+
 /** Called by index.ts after a successful admin request; sends the webhooks once the editor has the answer. */
-export function noteAdminWrite(db: D1Database, request: Request, status: number, ctx: { waitUntil(p: Promise<unknown>): void }, probe?: AdminProbe): void {
-  if (status >= 400) return
+export function noteAdminWrite(db: D1Database, request: Request, response: Response, ctx: { waitUntil(p: Promise<unknown>): void }, probe?: AdminProbe): void {
+  if (response.status >= 400) return
   const change = adminChange(request.method, new URL(request.url).pathname, probe)
+  if (change && !change.id && probe && !probe.type) change.id = createdId(response)
   if (change) ctx.waitUntil(queue(db, new URL(request.url).origin, change).catch(e => console.error('[webhooks]', e)))
 }
 

@@ -154,7 +154,7 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     // Content created, saved or deleted: the sidebar counts are counted again on the next page.
     if (request.method !== 'GET' && path.startsWith('/admin/content')) await clearSidebarCounts((env as unknown as { CACHE_KV?: KVNamespace }).CACHE_KV, ctx)
     // Webhooks plugin: admin saves, publishes and deletes call the site's webhook URLs after this answer.
-    noteAdminWrite(db, request, response.status, ctx, webhookProbe)
+    noteAdminWrite(db, request, response, ctx, webhookProbe)
     // After upstream's startup seeding has run: replace its SonicJS welcome post.
     await ensureBizzWelcome((env as unknown as { DB: D1Database }).DB).catch(e => console.error('welcome post', e))
     return applyBranding(withCacheTab(withErrorsTab(withApiTab(await brandApiSpec(await withGoogleAnalytics(response, request, db), path), path), path), path), path)

@@ -38,7 +38,7 @@ A `POST` with a JSON body:
 
 - `event`: the most important change in this call: `test`, `delete`, `unpublish`, `publish` or `save`.
 - `events`: every change in the call. Changes from one save (for example "saved" and "published") are sent together as one call.
-- `collection` and `id`: the item, when known (bulk actions change several items, so both are `null` there).
+- `collection` and `id`: the item, when known. A new item created in the editor has its new id too. Bulk actions change several items, so both are `null` there.
 - `source`: `admin` (the editor), `api` (REST API) or `mcp` (AI assistants with MCP write access). MCP calls name the collection but not the item.
 
 Headers: `content-type: application/json`, `user-agent: BizzCMS-Webhooks/1.0`, `x-bizzcms-event: <event>` and, with a secret, `x-bizzcms-signature: sha256=<hex>`.
@@ -58,6 +58,10 @@ on:
 ```
 
 The workflow must be on the default branch. The Astro starter's `.github/workflows/github-pages.yml` already has this. For this URL BizzCMS sends GitHub's format, `{ "event_type": "bizzcms", "client_payload": { …the JSON above… } }`, so the workflow can read `github.event.client_payload.event`. The secret setting is not used for GitHub; GitHub checks the token instead. A wrong or expired token shows as **Failed 401** under Last calls.
+
+## Automations (n8n)
+
+A ready-made n8n workflow checks the signature, keeps published posts and reads them through the API: [docs/n8n.md](n8n.md).
 
 ## Checking the signature
 

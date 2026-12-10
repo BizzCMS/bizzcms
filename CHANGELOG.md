@@ -10,13 +10,15 @@ All notable changes to BizzCMS. Versions follow [semantic versioning](https://se
 - **First administrator on a new site** (`src/install.ts`): `/auth/setup` creates the first administrator with the `SETUP_CODE` secret. It works only while the site has no users (one conditional insert, so two submits can't make two admins) and answers 404 afterwards. The sign-in page sends a site with no users there. No code set: the page says how to add one. Ten wrong codes per address lock it for 15 minutes. Public sign-up stays closed.
 - **Webhooks: GitHub Actions** (for example a site on GitHub Pages): a URL `https://api.github.com/repos/<owner>/<repo>/dispatches` gets GitHub's `repository_dispatch` format (`event_type: "bizzcms"`, the usual JSON as `client_payload`) with the new **GitHub token** setting as the Bearer token. Without a token the call is listed as failed with a hint. See [docs/webhooks.md](docs/webhooks.md#github-actions-and-github-pages).
 - **`server.json`** for the official MCP Registry: BizzCMS's MCP server as a remote server whose address is the user's own site (`https://{site_host}/mcp`, Bearer API key). Checked against the registry's 2025-12-11 schema; not published yet.
+- **n8n workflow** `integrations/n8n/bizzcms-published-post.json` ([docs/n8n.md](docs/n8n.md)): receives Webhooks calls, checks the signature, keeps published posts, reads the post through `GET /api/content/<id>` and hands title, slug, excerpt, image and status to the next step.
 
 ### Changed
+- **Webhooks: new items carry their id.** An item created in the editor (for example written and published in one save) used to be sent with `id: null`; the plugin now takes the new id from the editor's redirect to `/admin/content/<id>/edit`.
 - **`wrangler.toml` is deploy-ready**: Worker `bizzcms`, database `bizzcms`, bucket `bizzcms-media`, `workers_dev = true`, `ENVIRONMENT = "production"`. Local development is unchanged: placeholder IDs, local media in `bizzcms-local-media` (`preview_bucket_name`), and `npm run setup` adds `ENVIRONMENT="development"` and `CORS_ORIGINS` to `.dev.vars`. Existing local installs: run `npm run setup` once.
 
 ### Docs
 - New [docs/frontends.md](docs/frontends.md): use BizzCMS with Netlify, Vercel or Cloudflare Pages: API key, the Astro starter and its deploy buttons, build hooks with the Webhooks plugin, reading the API from your own code (published only, paging, one item by slug, item fields, `/files/` paths, CORS) and troubleshooting.
-- [docs/frontends.md](docs/frontends.md): GitHub Pages row and a new **Other hosts** section (Render, AWS Amplify, Azure Static Web Apps, Firebase Hosting, DigitalOcean App Platform: how each rebuilds on publish).
+- [docs/frontends.md](docs/frontends.md): GitHub Pages row and a new **Other hosts** section (Render, AWS Amplify, Azure Static Web Apps, Firebase Hosting, DigitalOcean App Platform: how each rebuilds on publish), links to the new Next.js starter and Astro loader.
 
 ## [0.2.15] - 2026-11-25
 
