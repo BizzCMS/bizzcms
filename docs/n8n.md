@@ -22,6 +22,7 @@ A ready-made workflow is in [`integrations/n8n/bizzcms-published-post.json`](../
 
 ## Good to know
 
+- Import through the screen (**Import from File**) creates a new workflow id. Importing on the command line (`n8n import:workflow`) on older n8n versions (for example 2.26) needs an `"id"` in the file: add one to your copy first.
 - The workflow checks the signature by signing the received JSON again. BizzCMS sends compact JSON, so this gives the same text BizzCMS signed.
 - Calls from MCP (AI assistants) name the collection but not the item, so they stop at *Published post?*.
 - The post's own web address depends on your website. Build it from `slug`, for example `https://www.example.com/blog/{{ $json.slug }}/`.
