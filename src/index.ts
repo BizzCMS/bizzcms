@@ -28,6 +28,9 @@ import { withMediaUsage } from './dashboard-media'
 import { contentGuardRoute } from './content-guard'
 import { seoPlugin, seoAdminRoute } from './plugins/seo'
 import { isAdminSession, isSignedIn } from './session'
+import { wpImportPlugin, addWpImportMenu, wpImportInstallRoute, wpImportAdminRoute } from './plugins/wp-import'
+import { menusAdminRoute } from './menus'
+import { themedSite } from './theme-site'
 
 registerCollections([pages, posts, categories])
 
@@ -55,11 +58,13 @@ type RegisteredPlugin = NonNullable<NonNullable<SonicJSConfig['plugins']>['regis
 const cms = createSonicJSApp({
   name: 'BizzCMS',
   version: metadata.version,
-  plugins: { register: [readOnlyMcp as unknown as RegisteredPlugin, googleAnalyticsPlugin as unknown as RegisteredPlugin, socialSharePlugin as unknown as RegisteredPlugin, seoPlugin as unknown as RegisteredPlugin] },
+  plugins: { register: [readOnlyMcp as unknown as RegisteredPlugin, googleAnalyticsPlugin as unknown as RegisteredPlugin, socialSharePlugin as unknown as RegisteredPlugin, seoPlugin as unknown as RegisteredPlugin, wpImportPlugin as unknown as RegisteredPlugin] },
   email: { providerName: 'console', from: 'BizzCMS <noreply@bizzcms.local>' }
 })
 // Admin › MCP Server in the sidebar (the engine leaves its MCP plugin out of the menu).
 addMcpMenu()
+// Admin › WordPress Import and Admin › Menus in the sidebar.
+addWpImportMenu()
 
 export default {
   // Errors never reach a visitor as technical text; they go to Admin › Settings › Error log (src/errors.ts).
@@ -72,6 +77,13 @@ export default {
 
 async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>[1], ctx: ExecutionContext): Promise<Response> {
     const path = new URL(request.url).pathname
+    // A site theme made by WordPress Import (src/theme.ts) draws the public pages while it is active; administrators
+    // preview a new one with ?bizz-theme=preview (src/theme-site.ts).
+    if ((request.method === 'GET' || request.method === 'HEAD') && !/^\/(admin|auth|api)(\/|$)/.test(path)) {
+      const themeDb = (env as unknown as { DB: D1Database }).DB
+      const themed = await themedSite(request, themeDb, { isAdmin: () => isAdminSession(request, r => finishUpstream(ctx, cms.fetch(r, envKeepPublishDate(env), ctx))) }, ctx)
+      if (themed) return themed
+    }
     if ((path === '/blog' || path.startsWith('/blog/')) && request.method === 'GET') {
       return blogResponse((env as unknown as { DB: D1Database }).DB, metadata.version, path, new URL(request.url).hostname)
     }
@@ -103,6 +115,13 @@ async function handleRequest(request: Request, env: Parameters<typeof cms.fetch>
     // Social Share plugin: install + after-save redirect (src/plugins/social-share.ts).
     const shareRoute = await shareAdminRoute(request, path, db, () => isAdminSession(request, upstream))
     if (shareRoute) return shareRoute
+    // WordPress Import plugin: install, the wizard, theme convert (src/plugins/wp-import/). Menus editor (src/menus.ts).
+    const wpInstall = await wpImportInstallRoute(request, path, db, () => isAdminSession(request, upstream))
+    if (wpInstall) return wpInstall
+    const wpRoute = await wpImportAdminRoute(request, path, db, upstream, () => isAdminSession(request, upstream), env as never)
+    if (wpRoute) return wpRoute.headers.get('content-type')?.includes('text/html') ? applyBranding(wpRoute, path) : wpRoute
+    const menusRoute = await menusAdminRoute(request, path, db, upstream, () => isAdminSession(request, upstream))
+    if (menusRoute) return menusRoute.headers.get('content-type')?.includes('text/html') ? applyBranding(menusRoute, path) : menusRoute
     // Post editor: categories and tags for the multiselects (src/taxonomy.ts).
     const taxonomy = await taxonomyRoute(request, path, db, () => isSignedIn(request, upstream))
     if (taxonomy) return taxonomy

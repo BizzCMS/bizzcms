@@ -4,6 +4,12 @@ All notable changes to BizzCMS. Versions follow [semantic versioning](https://se
 
 ## [Unreleased]
 
+### Added
+- **WordPress Import plugin** (`src/plugins/wp-import/`): Admin › WordPress Import moves a WordPress site here – posts, pages, categories, tags, authors, featured images, images and PDFs into the media library with source, credit and licence, Yoast / Rank Math SEO, menus, redirects (old site's redirect plugin, changed addresses, attachment pages) and Polylang / WPML translations. Three sources: the new BizzCMS Migrator WordPress plugin (connection key), the REST API (optionally with an application password) or an export file read in the browser. Wizard: connect → check counts → import in batches with progress, pause and stop → report. Re-runs add new items and update changed ones, never overwriting items edited here. Docs: docs/wp-import.md.
+- **Theme convert and site themes** (`src/theme.ts`, `src/theme-site.ts`): makes a theme from the old site's colours, fonts, logo, menu, header and footer, with the layout from AI when set up; admin-only preview, apply, stop, download as files. A live theme draws the public pages on the old addresses, with robots.txt, sitemaps and the feed.
+- **AI provider settings** (`src/ai.ts`): Off, any OpenAI-compatible API (key only as the `AI_API_KEY` secret; local models need none) or Workers AI.
+- **Menus** (`src/menus.ts`): Admin › Menus for header and footer links (popup editing, sub-links); `siteMenu()` and `menuHtml()` for sites.
+
 ## [0.2.15] - 2026-11-25
 
 ### Added

@@ -97,6 +97,7 @@ The highlights are below; the full list is in [docs/features.md](docs/features.m
 - **Analytics plugin**: your own visitor statistics without cookies or personal data, so no consent banner is needed ([docs/analytics.md](docs/analytics.md)).
 - **Google Analytics plugin** with a consent banner: nothing loads until the visitor accepts (Consent Mode v2).
 - **Languages plugin**: one site in several languages, each on its own addresses ([docs/languages.md](docs/languages.md)).
+- **WordPress Import plugin**: moves a WordPress site here (content, media, SEO, menus, redirects, languages) in batches and converts its theme, with AI from any provider ([docs/wp-import.md](docs/wp-import.md)).
 - **Directory plugin**: a company directory with search, filters, region and city pages and a company portal ([docs/directory.md](docs/directory.md)).
 
 ## Works with Lucy

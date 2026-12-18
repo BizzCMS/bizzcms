@@ -55,6 +55,11 @@ Everything below is in BizzCMS today. See the [changelog](../CHANGELOG.md) for w
 
 - One site in several languages, each language on its own addresses, so search engines can index every language. A language switcher and "Translation of" links between pages. See [docs/languages.md](languages.md).
 
+## WordPress Import (plugin)
+
+- Moves a WordPress site here: posts, pages, categories, tags, authors, images and files (with source, author and licence), Yoast / Rank Math SEO, menus, redirects and translations. Reads the site through the free BizzCMS Migrator WordPress plugin, the REST API or an export file; imports in batches and can run again to bring over changes without overwriting your edits.
+- Converts the old theme into a BizzCMS theme (colours, fonts, logo, header, menu, footer; the layout too with any AI provider), previewed before it goes live. **Menus** editor for header and footer links. See [docs/wp-import.md](wp-import.md).
+
 ## Analytics (plugin)
 
 - **Your own visitor statistics** in the admin, without cookies and without personal data, so no consent banner is needed: visits, visitors, daily chart, pages, referrers, countries, devices and campaigns. Bots are not counted. See [docs/analytics.md](analytics.md).
