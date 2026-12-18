@@ -17,6 +17,8 @@
     "setup": "node scripts/setup-local.mjs",
     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate:remote && wrangler deploy",
     "type-check": "tsc --noEmit",
     "release:patch": "npm version patch -m \"Release %s\" && git push --follow-tags",
     "release:minor": "npm version minor -m \"Release %s\" && git push --follow-tags"
@@ -40,5 +42,18 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "cloudflare": {
+    "bindings": {
+      "BETTER_AUTH_SECRET": {
+        "description": "Signs sign-in sessions. Any long random text, for example the output of `openssl rand -hex 32`."
+      },
+      "JWT_SECRET": {
+        "description": "Signs API tokens. Another long random text, different from the one above (`openssl rand -hex 32`)."
+      },
+      "SETUP_CODE": {
+        "description": "A code you choose (at least 12 characters). After the deploy, open **/auth/setup** on your new site and enter it to create the first administrator."
+      }
+    }
   }
 }

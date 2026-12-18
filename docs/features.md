@@ -64,6 +64,10 @@ Everything below is in BizzCMS today. See the [changelog](../CHANGELOG.md) for w
 
 - **Your own visitor statistics** in the admin, without cookies and without personal data, so no consent banner is needed: visits, visitors, daily chart, pages, referrers, countries, devices and campaigns. Bots are not counted. See [docs/analytics.md](analytics.md).
 
+## Webhooks (plugin)
+
+- **Rebuild your site on publish**: BizzCMS calls up to three URLs (for example a Netlify, Vercel or Cloudflare Pages build hook) when content is saved, published, unpublished or deleted, from the editor, the REST API or MCP. Optional signed calls, a test button and a list of the last calls. See [docs/webhooks.md](webhooks.md).
+
 ## Admin
 
 - Clean, calm admin in **light and dark mode**, one design and one button style throughout.
@@ -84,6 +88,8 @@ Everything below is in BizzCMS today. See the [changelog](../CHANGELOG.md) for w
 ## Hosting and speed
 
 - **Serverless on Cloudflare**: Workers for the app, D1 for the database, R2 for media, KV for caching. No server to patch, no PHP.
+- **Deploy to Cloudflare button**: creates the database, media bucket and cache in your account and deploys; then `/auth/setup` creates the first administrator with the setup code you chose. See [docs/deploy.md](deploy.md).
+- **Websites on Netlify, Vercel or Cloudflare Pages**: build the public site from your content with the [Astro starter](https://github.com/BizzCMS/bizzcms-astro-starter) (deploy buttons included) or your own code; the Webhooks plugin rebuilds it on publish. See [docs/frontends.md](frontends.md).
 - Pages served from Cloudflare's network, close to your visitors.
 - **Edge cache**: public pages are kept on Cloudflare for a few minutes (adjustable in Settings › Cache) and replaced at once whenever you save, so the site stays fast for visitors and search engines while your changes show right away. Crawlers get "not modified" answers for pages they already have.
 - **Friendly error pages**: visitors never see technical errors, only a short reference code; the details are kept for you in Settings › Error log.

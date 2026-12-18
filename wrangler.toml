@@ -1,9 +1,12 @@
-# Local development only. Replace placeholder resources before any deployment.
-name = "bizzcms-local"
+# BizzCMS on Cloudflare Workers, D1, R2 and KV.
+# Deploy to Cloudflare (README) creates the database, bucket and namespace below in your account and fills in their IDs.
+# By hand: create them (wrangler d1 create / r2 bucket create / kv namespace create), put the IDs here, then npm run deploy.
+# Locally (npm run setup, npm run dev) the IDs are placeholders and nothing remote is touched; .dev.vars sets development mode.
+name = "bizzcms"
 main = "src/index.ts"
 compatibility_date = "2026-09-16"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = false
+workers_dev = true
 send_metrics = false
 
 [assets]
@@ -12,21 +15,22 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "bizzcms-local"
+database_name = "bizzcms"
 database_id = "00000000-0000-0000-0000-000000000001"
 migrations_dir = "node_modules/bizzcms-core/migrations"
 
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
-bucket_name = "bizzcms-local-media"
+bucket_name = "bizzcms-media"
+# Local media (npm run dev) stays in this bucket name.
+preview_bucket_name = "bizzcms-local-media"
 
 [[kv_namespaces]]
 binding = "CACHE_KV"
 id = "00000000000000000000000000000001"
 
 [vars]
-ENVIRONMENT = "development"
-CORS_ORIGINS = "http://127.0.0.1:8787"
+ENVIRONMENT = "production"
 
 [dev]
 ip = "127.0.0.1"

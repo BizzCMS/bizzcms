@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.BizzCMS/bizzcms",
+  "title": "BizzCMS",
+  "description": "Read and write the pages, posts and media of your own BizzCMS site (open-source headless CMS).",
+  "websiteUrl": "https://bizzcms.com",
+  "repository": {
+    "url": "https://github.com/BizzCMS/bizzcms",
+    "source": "github"
+  },
+  "version": "0.2.15",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{site_host}/mcp",
+      "variables": {
+        "site_host": {
+          "description": "Your BizzCMS address without https://, for example cms.example.com",
+          "isRequired": true
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer and an API key from your BizzCMS: Admin › MCP Server › Mint API Key (Bearer sk_…)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/BizzCMS/bizzcms"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
+</p>
+
+<p align="center">
   <a href="https://bizzcms.com"><img src="docs/images/site-home.png" alt="bizzcms.com, built and run on BizzCMS" width="900"></a>
 </p>
 
@@ -99,6 +103,7 @@ The highlights are below; the full list is in [docs/features.md](docs/features.m
 - **Languages plugin**: one site in several languages, each on its own addresses ([docs/languages.md](docs/languages.md)).
 - **WordPress Import plugin**: moves a WordPress site here (content, media, SEO, menus, redirects, languages) in batches and converts its theme, with AI from any provider ([docs/wp-import.md](docs/wp-import.md)).
 - **Directory plugin**: a company directory with search, filters, region and city pages and a company portal ([docs/directory.md](docs/directory.md)).
+- **Webhooks plugin**: calls your URLs when content is saved, published or deleted, so a site on Netlify, Vercel or Cloudflare Pages rebuilds itself ([docs/webhooks.md](docs/webhooks.md)).
 
 ## Works with Lucy
 
@@ -131,6 +136,8 @@ No Cloudflare account is needed locally: D1, R2 and KV are emulated under `.wran
 
 BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for the database, R2 for media and KV for caching. Your content stays in your own Cloudflare account.
 
+**Deploy to Cloudflare** (button at the top) copies BizzCMS into your GitHub account, creates the database, media bucket and cache, and deploys it. Then open `/auth/setup` on the new site and create the first administrator with the setup code you chose. Step by step, and the manual way: [Deploy on Cloudflare](docs/deploy.md).
+
 ## Documentation
 
 - **[Wiki](https://github.com/BizzCMS/bizzcms/wiki)**: step-by-step guides (getting started, deploying, editing, SEO, …)
@@ -144,7 +151,11 @@ BizzCMS runs serverless on Cloudflare: Workers for the app and website, D1 for t
 - [Analytics plugin](docs/analytics.md)
 - [Languages plugin](docs/languages.md)
 - [Directory plugin](docs/directory.md)
+- [Webhooks plugin](docs/webhooks.md)
 - [Abuse guard](docs/abuse-guard.md)
+- [Deploy on Cloudflare](docs/deploy.md)
+- [Website on Netlify, Vercel or Cloudflare Pages](docs/frontends.md)
+- [Automations with n8n](docs/n8n.md)
 - [Local development](docs/local-development.md)
 - [Changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md)
 

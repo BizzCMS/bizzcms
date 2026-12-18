@@ -25,7 +25,7 @@ Open http://127.0.0.1:8787/admin and sign in as `admin@bizzcms.local` with the g
 
 `.dev.vars` holds generated authentication secrets and `private/local-admin.txt` the local login. Both are ignored by Git, as is `.wrangler/`. Delete `.wrangler/` only when you want to start with an empty local database.
 
-The dev server listens on 127.0.0.1 only. The resource IDs in `wrangler.toml` are placeholders for local use; a production deployment needs its own D1, R2 and KV resources and secrets.
+The dev server listens on 127.0.0.1 only. `wrangler.toml` is set up for deployment; locally its resource IDs are placeholders, media stays in the `bizzcms-local-media` bucket (`preview_bucket_name`) and `.dev.vars` switches on development mode (`ENVIRONMENT`, `CORS_ORIGINS`, added by `npm run setup`). To deploy, see [Deploy on Cloudflare](deploy.md).
 
 ## Dependency pins
 

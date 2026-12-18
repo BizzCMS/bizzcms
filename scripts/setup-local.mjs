@@ -13,6 +13,13 @@ if (!existsSync('.dev.vars')) {
 if (!/^JWT_SECRET=/m.test(readFileSync('.dev.vars', 'utf8'))) {
   appendFileSync('.dev.vars', `\nJWT_SECRET="${randomBytes(32).toString('hex')}"\n`)
 }
+// wrangler.toml is set up for production; locally these two override it.
+if (!/^ENVIRONMENT=/m.test(readFileSync('.dev.vars', 'utf8'))) {
+  appendFileSync('.dev.vars', `\nENVIRONMENT="development"\n`)
+}
+if (!/^CORS_ORIGINS=/m.test(readFileSync('.dev.vars', 'utf8'))) {
+  appendFileSync('.dev.vars', `\nCORS_ORIGINS="http://127.0.0.1:8787"\n`)
+}
 
 const migration = spawnSync(process.execPath, [
   'node_modules/wrangler/bin/wrangler.js', 'd1', 'migrations', 'apply', 'DB', '--local'

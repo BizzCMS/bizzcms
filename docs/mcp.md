@@ -8,6 +8,8 @@ Every BizzCMS site exposes a Model Context Protocol server so AI assistants can 
 - Access: a signed-in user or an API key (Plugins › API Keys), sent as `Authorization: Bearer sk_…`. Anonymous calls get error -32001.
 - Exposed: pages and posts (configurable per site). Up to 25 items per list (configurable in Plugin Settings).
 
+`server.json` in the repository root describes this server for the official MCP Registry (registry.modelcontextprotocol.io): a remote Streamable HTTP server at `https://{site_host}/mcp` with an `Authorization: Bearer sk_…` header. Bump its `version` with each release.
+
 MCP is separate from the REST API, so the API access setting ([api-access.md](api-access.md)) does not affect it.
 
 ## Collection write access
