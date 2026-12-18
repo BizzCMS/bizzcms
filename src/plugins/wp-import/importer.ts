@@ -11,7 +11,7 @@ import { DocumentsService } from 'bizzcms-core'
 import { addRedirects, type RedirectRow } from '../seo'
 import { allMenus, saveMenus, type Menu, type MenuItem } from '../../menus'
 import { schemaOnce } from '../../schema-once'
-import { WpSource, safeFetch, readLimited, pathOf, stripTags, SourceError } from './source'
+import { type ImportSource, safeFetch, readLimited, pathOf, stripTags, SourceError } from './source'
 import { rawToHtml, rewriteHtml, collectUrls, fileKey, originalFile, leftShortcodes, isUploadUrl, slugify } from './content'
 import { PHASES, type Phase, type WpInfo, type WpItem, type WpMedia, type WpTerm, type WpMenu, type WpRedirect } from './types'
 
@@ -28,7 +28,7 @@ export interface JobOptions {
 }
 export interface JobCounts { created: number; updated: number; unchanged: number; kept: number; skipped: number; errors: number; files: number; redirects: number }
 export interface Job {
-  id: string; source: string; mode: 'companion' | 'rest' | 'wxr'; options: JobOptions; info: WpInfo
+  id: string; source: string; mode: WpInfo['mode']; options: JobOptions; info: WpInfo
   phase: Phase; page: number; totals: Partial<Record<Phase, number>>; done: Partial<Record<Phase, number>>; counts: JobCounts
   status: 'running' | 'done' | 'failed'; created_at: number; updated_at: number
 }
@@ -136,7 +136,7 @@ async function fileMap(db: D1Database, source: string, keys: string[]): Promise<
 
 // ---------- step: one batch from the live site ----------
 
-export async function step(ctx: Ctx, job: Job, src: WpSource): Promise<Job> {
+export async function step(ctx: Ctx, job: Job, src: ImportSource): Promise<Job> {
   const { db } = ctx
   if (job.status !== 'running') return job
   const phase = job.phase
@@ -158,7 +158,7 @@ export async function step(ctx: Ctx, job: Job, src: WpSource): Promise<Job> {
       job.totals[phase] = r.total || job.totals[phase]
       if (job.page >= r.pages || !r.items.length) nextPhase(job); else job.page++
     } else if (phase === 'menus') {
-      if (!src.authed) await log(db, job, 'info', 'Menus need the BizzCMS Migrator plugin or an application password; the theme convert takes the header menu from the page instead.')
+      if (!src.authed) await log(db, job, 'info', src.noMenus ?? 'Menus need the BizzCMS Migrator plugin or an application password; the theme convert takes the header menu from the page instead.')
       else await importMenus(ctx, job, await src.menus(), src.base)
       nextPhase(job)
     } else if (phase === 'redirects') {
@@ -478,7 +478,7 @@ async function mappedPath(db: D1Database, job: Job, oldPath: string): Promise<st
 
 async function redirect(db: D1Database, job: Job, from: string, to: string, what: string) {
   if (!from || from === to || from === '/') return
-  const n = await addRedirects(db, [{ source: from, target: to, status: 301, note: `WordPress import (${what})` }])
+  const n = await addRedirects(db, [{ source: from, target: to, status: 301, note: `Site import (${what})` }])
   job.counts.redirects += n
 }
 

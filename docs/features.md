@@ -55,8 +55,9 @@ Everything below is in BizzCMS today. See the [changelog](../CHANGELOG.md) for w
 
 - One site in several languages, each language on its own addresses, so search engines can index every language. A language switcher and "Translation of" links between pages. See [docs/languages.md](languages.md).
 
-## WordPress Import (plugin)
+## Site import (plugin)
 
+- Also moves sites from Drupal, Joomla, Ghost, Webflow, Umbraco, Squarespace and any other website (read through each system's API, its export file, or its public pages and sitemap).
 - Moves a WordPress site here: posts, pages, categories, tags, authors, images and files (with source, author and licence), Yoast / Rank Math SEO, menus, redirects and translations. Reads the site through the free BizzCMS Migrator WordPress plugin, the REST API or an export file; imports in batches and can run again to bring over changes without overwriting your edits.
 - Converts the old theme into a BizzCMS theme (colours, fonts, logo, header, menu, footer; the layout too with any AI provider), previewed before it goes live. **Menus** editor for header and footer links. See [docs/wp-import.md](wp-import.md).
 

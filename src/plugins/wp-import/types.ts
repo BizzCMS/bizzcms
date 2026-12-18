@@ -65,9 +65,17 @@ export interface WpMenuItem { id: number; title: string; url: string; path?: str
 export interface WpMenu { id: number; name: string; slug: string; locations: string[]; items: WpMenuItem[] }
 export interface WpRedirect { source: string; target: string; status?: number }
 
+/** The system the old site runs on. */
+export type SourceKind = 'wordpress' | 'squarespace' | 'drupal' | 'joomla' | 'ghost' | 'webflow' | 'umbraco' | 'website'
+export const SOURCE_KINDS: SourceKind[] = ['wordpress', 'squarespace', 'drupal', 'joomla', 'ghost', 'webflow', 'umbraco', 'website']
+
 export interface WpInfo {
-  /** 'companion' (our WordPress plugin), 'rest' (public REST, optionally with an application password) or 'wxr'. */
-  mode: 'companion' | 'rest' | 'wxr'
+  /** How the site is read: 'companion' (a BizzCMS Migrator plugin or module), 'rest' (the system's own API), 'wxr' (export file), 'crawl' (public pages). */
+  mode: 'companion' | 'rest' | 'wxr' | 'crawl'
+  /** The old site's system; missing on imports made before more systems were added (= wordpress). */
+  cms?: SourceKind
+  /** Source-specific facts found when connecting (for example Drupal content types and their counts), handed back to the source on every batch. */
+  extra?: Record<string, unknown>
   name: string
   description?: string
   url: string
@@ -88,7 +96,7 @@ export interface WpInfo {
 }
 
 /** Credentials sent by the wizard with every call; never stored. */
-export interface WpCreds { url: string; key?: string; user?: string; password?: string }
+export interface WpCreds { url: string; cms?: SourceKind; key?: string; user?: string; password?: string; token?: string }
 
 export type Phase = 'category' | 'post_tag' | 'attachment' | 'page' | 'post' | 'menus' | 'redirects' | 'links' | 'done'
 export const PHASES: Phase[] = ['category', 'post_tag', 'attachment', 'page', 'post', 'menus', 'redirects', 'links', 'done']

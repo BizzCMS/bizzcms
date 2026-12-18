@@ -9,7 +9,7 @@
 //    sent to vision models.
 import { aiChat, aiReady, aiSettings, parseJsonAnswer, type AiEnv } from '../../ai'
 import { BASE, DEFAULT_TOKENS, cleanTokens, safeCss, safeTemplate, safeFontsUrl, type Theme, type ThemeTokens } from '../../site-theme'
-import { WpSource, safeFetch, readLimited, pathOf, stripTags } from './source'
+import { type ImportSource, safeFetch, readLimited, pathOf, stripTags } from './source'
 
 export interface Extract {
   site: string; url: string; logo: string | null; colors: { value: string; uses: number }[]; fonts: { family: string; uses: number }[]
@@ -88,7 +88,7 @@ async function outer(html: string, selector: string, max = 12_000): Promise<stri
 }
 
 /** Reads the old site and finds its design. */
-export async function extractDesign(src: WpSource, info: { name: string; logo?: string | null; description?: string }): Promise<Extract> {
+export async function extractDesign(src: ImportSource, info: { name: string; logo?: string | null; description?: string }): Promise<Extract> {
   const notes: string[] = []
   const base = src.base
   const pages: string[] = [base]
@@ -208,7 +208,7 @@ everywhere {{site.name}} {{site.logo}} {{menu.header}} {{menu.footer}} {{year}};
 archive {{title}} {{description}} {{posts}} {{pagination}}; card {{url}} {{title}} {{excerpt}} {{date}} {{image}}. {{#if name}}…{{/if}} shows a part only when it has a value.
 Keep the base classes so the built-in layout still works: header root class "bz-header" with a ".bz-wrap" inside, nav class "bz-nav" containing {{menu.header}} and a button class "bz-nav-toggle"; main class "bz-main bz-wrap"; article class "bz-article"; content div class "bz-content"; archive list div class "bz-cards"; footer root class "bz-footer". Match the old site's look: colours, fonts, header layout (logo left/centre, menu position), footer style, card style.`
 
-export async function convertTheme(db: D1Database, env: AiEnv, src: WpSource, info: { name: string; logo?: string | null; description?: string }, opts: { screenshot?: string | null } = {}): Promise<Theme> {
+export async function convertTheme(db: D1Database, env: AiEnv, src: ImportSource, info: { name: string; logo?: string | null; description?: string }, opts: { screenshot?: string | null } = {}): Promise<Theme> {
   const x = await extractDesign(src, info)
   const tokens = ruleTheme(x)
   const theme: Theme = { name: `${x.site || 'Imported'} theme`, source: x.url, createdAt: Date.now(), ai: false, tokens, logo: x.logo ?? undefined, css: '', ...BASE, notes: [...x.notes],

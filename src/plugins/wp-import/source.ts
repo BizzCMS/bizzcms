@@ -85,7 +85,79 @@ export function pathOf(link: string | undefined | null, base: string): string | 
   } catch { return null }
 }
 
-export class WpSource {
+export interface Paged<T> { items: T[]; pages: number; total: number }
+
+/** What the importer and the theme convert need from an old site, whatever it runs on. Every reader answers in the
+ *  shapes of ./types (posts, pages, files, terms, menus, redirects), so everything after reading is shared. */
+export interface ImportSource {
+  /** The site's address, ending in a slash. */
+  readonly base: string
+  /** Local addresses may be fetched (only when BizzCMS itself runs locally). */
+  readonly allowLocal: boolean
+  /** true when the connection can read menus (and usually drafts). */
+  readonly authed: boolean
+  /** Shown in the report when menus cannot be read this way. */
+  readonly noMenus?: string
+  info(): Promise<WpInfo>
+  terms(taxonomy: 'category' | 'post_tag', page: number, perPage: number): Promise<Paged<WpTerm>>
+  media(page: number, perPage: number): Promise<Paged<WpMedia>>
+  items(type: 'post' | 'page', page: number, perPage: number): Promise<Paged<WpItem>>
+  menus(): Promise<WpMenu[]>
+  redirects(): Promise<WpRedirect[]>
+  theme(): Promise<Record<string, unknown> | null>
+  html(url: string, max?: number): Promise<string>
+}
+
+/** A stable number for a text id (UUIDs and the like), so every source fits the numeric ids of ./types. */
+export function numId(s: string | number | null | undefined): number {
+  if (typeof s === 'number') return s
+  if (!s) return 0
+  if (/^\d{1,15}$/.test(s)) return Number(s)
+  let h1 = 0x811c9dc5, h2 = 0x01000193
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0 }
+  return (h1 * 2 ** 20 + (h2 & 0xfffff)) || 1
+}
+
+/** Paging for APIs that give no total: one more page while pages come back full. */
+export function pagedOpen<T>(items: T[], page: number, perPage: number, total = 0): Paged<T> {
+  return { items, pages: items.length >= perPage ? page + 1 : page, total: total || (page - 1) * perPage + items.length }
+}
+
+/** Shared helpers for sources that read a JSON API and public pages. */
+export abstract class BaseSource implements ImportSource {
+  readonly base: string
+  constructor(url: string, readonly allowLocal: boolean) { this.base = siteBase(url) }
+  get authed(): boolean { return false }
+  abstract info(): Promise<WpInfo>
+  async terms(_t: 'category' | 'post_tag', page: number, perPage: number): Promise<Paged<WpTerm>> { return pagedOpen([], page, perPage) }
+  async media(page: number, perPage: number): Promise<Paged<WpMedia>> { return pagedOpen([], page, perPage) }
+  abstract items(type: 'post' | 'page', page: number, perPage: number): Promise<Paged<WpItem>>
+  async menus(): Promise<WpMenu[]> { return [] }
+  async redirects(): Promise<WpRedirect[]> { return [] }
+  async theme(): Promise<Record<string, unknown> | null> { return null }
+  /** GET JSON with a size limit; a clear error for HTML or failed answers. */
+  protected async json<T>(url: string, headers: Record<string, string> = {}, what = 'The site'): Promise<T> {
+    const res = await safeFetch(url, { headers: { accept: 'application/json', ...headers }, allowLocal: this.allowLocal })
+    const text = new TextDecoder().decode(await readLimited(res, 25 * 1048576))
+    let data: unknown
+    try { data = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { throw new SourceError(`${what} did not answer with JSON (HTTP ${res.status}).`) }
+    if (!res.ok) {
+      const d = data as { message?: string; errors?: { title?: string; detail?: string; message?: string }[]; error?: string }
+      const msg = d?.message || d?.errors?.[0]?.detail || d?.errors?.[0]?.title || d?.errors?.[0]?.message || d?.error
+      throw new SourceError(`${what}: HTTP ${res.status}${msg ? ` – ${stripTags(String(msg))}` : ''}`)
+    }
+    return data as T
+  }
+  async html(url: string, max = 3 * 1048576): Promise<string> {
+    const res = await safeFetch(url, { headers: { accept: 'text/html' }, allowLocal: this.allowLocal })
+    if (!res.ok) throw new SourceError(`HTTP ${res.status} for ${url}`)
+    return new TextDecoder().decode(await readLimited(res, max))
+  }
+  /** An absolute address on this site (or the given address when it is already absolute). */
+  protected abs(u: string | null | undefined): string { if (!u) return ''; try { return new URL(u, this.base).toString() } catch { return '' } }
+}
+
+export class WpSource implements ImportSource {
   readonly base: string
   readonly allowLocal: boolean
   mode: 'companion' | 'rest' = 'rest'

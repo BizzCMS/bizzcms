@@ -1,13 +1,14 @@
-// Admin › WordPress Import: the wizard (connect → preview → import in batches → report), the theme convert, AI
+// Admin › Site import: the wizard (connect → preview → import in batches → report), the theme convert, AI
 // settings and past imports. The page drives the import: it calls POST /admin/wp-import/api once per batch, so a
 // large site never runs in one request. Site passwords and connection keys are sent with each call and never stored.
 import { aiSettings, saveAiSettings, aiReady, aiChat, type AiEnv } from '../../ai'
 import { loadTheme, saveTheme } from '../../site-theme'
-import { WpSource, siteBase, SourceError, unsafeUrl } from './source'
+import { siteBase, SourceError, unsafeUrl } from './source'
+import { makeSource } from './sources'
 import { createJob, loadJob, listJobs, jobLog, step, ingest, saveJob, sourceSummary, sourceKey, type Ctx, type JobOptions, type Uploader, type IngestBatch } from './importer'
 import { convertTheme, screenshot, themeFiles } from './theme'
 import { wpImportActive, WP_IMPORT_PLUGIN_ID } from './index'
-import type { WpCreds, WpInfo } from './types'
+import { SOURCE_KINDS, type WpCreds, type WpInfo } from './types'
 
 type Fetcher = (r: Request) => Promise<Response>
 export interface WpImportEnv extends AiEnv { BROWSER_RENDERING_TOKEN?: string; CF_ACCOUNT_ID?: string }
@@ -40,7 +41,8 @@ const isLocal = (request: Request) => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(
 function credsOf(body: Record<string, unknown>): WpCreds {
   const c = (body.creds ?? {}) as Record<string, unknown>
   const s = (v: unknown, n = 300) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
-  return { url: s(c.url, 500), key: s(c.key, 120) || undefined, user: s(c.user, 120) || undefined, password: s(c.password, 120) || undefined }
+  const cms = SOURCE_KINDS.find(k => k === c.cms)
+  return { url: s(c.url, 500), cms, key: s(c.key, 120) || undefined, user: s(c.user, 120) || undefined, password: s(c.password, 120) || undefined, token: s(c.token, 600) || undefined }
 }
 
 function options(o: Record<string, unknown> | undefined, info: WpInfo): JobOptions {
@@ -90,7 +92,7 @@ async function api(request: Request, db: D1Database, upstream: Fetcher, env: WpI
         if (!creds.url) return json({ error: 'Enter the WordPress site address.' }, 400)
         const bad = unsafeUrl(siteBase(creds.url), allowLocal)
         if (bad) return json({ error: `That address cannot be used: ${bad}.` }, 400)
-        const info = await new WpSource(creds, allowLocal).info()
+        const info = { ...(await makeSource(creds, allowLocal).info()), cms: creds.cms ?? 'wordpress' }
         return json({ info, previous: await sourceSummary(db, sourceKey(info.url)) })
       }
       case 'previous': {
@@ -110,7 +112,7 @@ async function api(request: Request, db: D1Database, upstream: Fetcher, env: WpI
         if (job.mode === 'wxr') return json({ error: 'This import reads an export file: keep the page open.' }, 400)
         const creds = credsOf(body)
         if (sourceKey(siteBase(creds.url || job.info.url)) !== job.source) return json({ error: 'The site address does not match this import.' }, 400)
-        const src = new WpSource({ ...creds, url: creds.url || job.info.url }, allowLocal)
+        const src = makeSource({ ...creds, cms: creds.cms ?? job.info.cms, url: creds.url || job.info.url }, allowLocal, job.info)
         const before = Number(body.logAfter ?? 0)
         const next = await step(ctx(), job, src)
         return json({ job: next, log: await jobLog(db, job.id, before, 50) }, 200, true)
@@ -145,7 +147,7 @@ async function api(request: Request, db: D1Database, upstream: Fetcher, env: WpI
       case 'theme.convert': {
         const creds = credsOf(body)
         if (!creds.url) return json({ error: 'Enter the old site\'s address.' }, 400)
-        const src = new WpSource(creds, allowLocal)
+        const src = makeSource(creds, allowLocal)
         let info: { name: string; logo?: string | null; description?: string } = { name: '' }
         try { const i = await src.info(); info = { name: i.name, logo: i.logo, description: i.description } } catch { info = { name: new URL(src.base).hostname } }
         const shot = await screenshot(env, src.base)
@@ -193,7 +195,7 @@ export async function wpImportAdminRoute(request: Request, path: string, db: D1D
   if (path !== '/admin/wp-import' && !path.startsWith('/admin/wp-import/')) return null
   if (!(await isAdmin())) return request.method === 'GET' ? Response.redirect(new URL(`/auth/login?redirect=${encodeURIComponent(path)}`, request.url).toString(), 302) : json({ error: 'Access denied' }, 403)
   if (!(await wpImportActive(db))) {
-    if (request.method !== 'GET') return json({ error: 'Install WordPress Import under Plugins first.' }, 400)
+    if (request.method !== 'GET') return json({ error: 'Install Site import under Plugins first.' }, 400)
     return Response.redirect(new URL(`/admin/plugins/${WP_IMPORT_PLUGIN_ID}`, request.url).toString(), 302)
   }
   if (path === '/admin/wp-import/api' && request.method === 'POST') return api(request, db, upstream, env)
@@ -208,25 +210,29 @@ export async function wpImportAdminRoute(request: Request, path: string, db: D1D
   if (!frame.ok || !frame.headers.get('content-type')?.includes('text/html')) return frame
   return new HTMLRewriter()
     .on('main > div.grow', { element: el => { el.setInnerContent(PAGE, { html: true }) } })
-    .on('title', { element: el => { el.setInnerContent('WordPress Import - BizzCMS') } })
+    .on('title', { element: el => { el.setInnerContent('Site import - BizzCMS') } })
     .transform(new Response(frame.body, frame))
 }
 
 const PAGE = `<div class="bzw">
-<div class="mb-6"><h1 class="text-2xl/8 font-semibold text-zinc-950 dark:text-white">WordPress Import</h1>
-<p class="mt-1 text-sm/6 text-zinc-500 dark:text-zinc-400">Move a WordPress site here: posts, pages, categories, tags, images, SEO, menus, redirects and translations. Then convert its theme.</p></div>
+<div class="mb-6"><h1 class="text-2xl/8 font-semibold text-zinc-950 dark:text-white">Site import</h1>
+<p class="mt-1 text-sm/6 text-zinc-500 dark:text-zinc-400">Move a site here from WordPress, Drupal, Joomla, Ghost, Webflow, Umbraco, Squarespace or any other website: posts, pages, categories, tags, images, SEO, menus and redirects. Then convert its theme.</p></div>
 <nav class="bzw-tabs" role="tablist"><button data-tab="import" class="on">Import</button><button data-tab="theme">Theme</button><button data-tab="ai">AI</button><button data-tab="history">Past imports</button></nav>
 
 <section data-pane="import">
  <div class="bzw-steps"><span data-s="1" class="on">1 Connect</span><span data-s="2">2 Check</span><span data-s="3">3 Import</span><span data-s="4">4 Report</span></div>
  <div data-step="1" class="bzw-card">
-  <div class="bzw-radio"><label><input type="radio" name="src" value="site" checked> From the live site</label><label><input type="radio" name="src" value="file"> From an export file (.xml)</label></div>
+  <label>The old site runs on<select id="w-cms">
+   <option value="wordpress">WordPress</option><option value="drupal">Drupal</option><option value="joomla">Joomla</option><option value="ghost">Ghost</option><option value="webflow">Webflow</option><option value="umbraco">Umbraco</option><option value="squarespace">Squarespace</option><option value="website">Something else (any website)</option>
+  </select></label>
+  <div class="bzw-radio" id="w-srcpick"><label><input type="radio" name="src" value="site" checked> From the live site</label><label><input type="radio" name="src" value="file"> From an export file (.xml)</label></div>
   <div data-src="site">
-   <label>WordPress site address<input id="w-url" placeholder="https://example.com" autocomplete="off"></label>
-   <details open><summary>Connection (for drafts, menus and redirects)</summary>
-    <p class="bzw-help">Best: install the free <b>BizzCMS Migrator</b> plugin on the WordPress site and paste its connection key (Tools › Move to BizzCMS). Or use a WordPress user name and an application password (Users › Profile). Without either, published posts and pages are read from the public API. Nothing you type here is stored.</p>
-    <label>Connection key<input id="w-key" autocomplete="off" placeholder="bzm_…"></label>
-    <div class="bzw-row"><label>User name<input id="w-user" autocomplete="off"></label><label>Application password<input id="w-pass" type="password" autocomplete="new-password"></label></div>
+   <label>Site address<input id="w-url" placeholder="https://example.com" autocomplete="off"></label>
+   <details open id="w-conn"><summary>Connection</summary>
+    <p class="bzw-help" id="w-help"></p>
+    <label data-f="key"><span id="w-keyl">Connection key</span><input id="w-key" autocomplete="off" placeholder="bzm_…"></label>
+    <div class="bzw-row" data-f="user"><label>User name<input id="w-user" autocomplete="off"></label><label>Application password<input id="w-pass" type="password" autocomplete="new-password"></label></div>
+    <label data-f="token"><span id="w-tokenl">API token</span><input id="w-token" type="password" autocomplete="new-password"></label>
    </details>
   </div>
   <div data-src="file" hidden>
@@ -329,7 +335,25 @@ $$('.bzw-tabs button').forEach(function(b){b.onclick=function(){$$('.bzw-tabs bu
 function tab(name){$('.bzw-tabs [data-tab="'+name+'"]').click()}
 function show(n){$$('[data-step]').forEach(function(s){s.hidden=s.dataset.step!=String(n)});$$('.bzw-steps span').forEach(function(s){s.classList.toggle('on',s.dataset.s==String(n))})}
 $$('input[name=src]').forEach(function(r){r.onchange=function(){$$('[data-src]').forEach(function(d){d.hidden=d.dataset.src!==document.querySelector('input[name=src]:checked').value})}});
-function creds(){return{url:$('#w-url').value.trim(),key:$('#w-key').value.trim(),user:$('#w-user').value.trim(),password:$('#w-pass').value}}
+function creds(){return{cms:$('#w-cms').value,url:$('#w-url').value.trim(),key:$('#w-key').value.trim(),user:$('#w-user').value.trim(),password:$('#w-pass').value,token:$('#w-token').value.trim()}}
+// What each system asks for. Nothing typed here is stored: keys and tokens travel with each batch only.
+var CMS={
+ wordpress:{f:['key','user'],file:1,key:'Connection key',help:'Best: install the free <b>BizzCMS Migrator</b> plugin on the WordPress site and paste its connection key (Tools › Move to BizzCMS). Or use a WordPress user name and an application password (Users › Profile). Without either, published posts and pages are read from the public API.'},
+ drupal:{f:['key'],key:'Connection key (optional)',help:'Published content is read through the JSON:API of Drupal (switch on the core <b>JSON:API</b> module). For drafts, menus, redirects and translations install the <b>BizzCMS Migrator</b> module and paste its key (Configuration › Web services › Move to BizzCMS).'},
+ joomla:{f:['token'],token:'Joomla API token',help:'In Joomla 4 or 5 open your Super User profile › <b>Joomla API Token</b> tab and copy the token. The plugins “API Authentication - Web Services Joomla Token” and “User - Joomla API Token” must be on.'},
+ ghost:{f:['key'],key:'Content API key',help:'In Ghost: Settings › Integrations › <b>Add custom integration</b>, then copy the Content API key. Published posts, pages, tags and navigation are read.'},
+ webflow:{f:['token'],token:'Site API token',help:'In Webflow: Site settings › Apps &amp; integrations › <b>API access</b> › Generate API token, with read access to Sites, Pages, CMS and Assets.'},
+ umbraco:{f:['key'],key:'Delivery API key (if set)',help:'Umbraco 13 or newer: switch on the <b>Content Delivery API</b> in appsettings.json (Umbraco:CMS:DeliveryApi:Enabled). Paste its API key if public access is off.'},
+ squarespace:{f:[],file:1,help:'Best: in Squarespace open Settings › Import &amp; export › <b>Export</b> (WordPress format) and choose “From an export file” above. From the live site, pages are read as visitors see them.'},
+ website:{f:[],help:'Pages are read as visitors see them, using the site map (sitemap.xml) or the links from the home page. Works for Wix, Blogger, Weebly and any other site. Drafts and menus behind a login cannot be read.'}
+};
+function cmsUi(){var c=CMS[$('#w-cms').value]||CMS.wordpress;
+ $('#w-srcpick').hidden=!c.file;if(!c.file)document.querySelector('input[name=src][value=site]').checked=true;
+ document.querySelectorAll('[data-src]').forEach(function(el){el.hidden=el.getAttribute('data-src')!==(document.querySelector('input[name=src]:checked').value)});
+ $('#w-help').innerHTML=c.help;$('#w-conn').hidden=!c.f.length&&!c.help;
+ document.querySelectorAll('[data-f]').forEach(function(el){el.hidden=c.f.indexOf(el.getAttribute('data-f'))<0});
+ if(c.key)$('#w-keyl').textContent=c.key;if(c.token)$('#w-tokenl').textContent=c.token;$('#w-key').placeholder=$('#w-cms').value==='wordpress'||$('#w-cms').value==='drupal'?'bzm_…':''}
+$('#w-cms').onchange=cmsUi;cmsUi();
 
 // ---------- export file (WXR) reader ----------
 function txt(el,tag){var x=el.getElementsByTagName(tag)[0];return x?x.textContent:''}
@@ -377,11 +401,11 @@ $('#w-connect').onclick=function(){
  var file=document.querySelector('input[name=src]:checked').value==='file';msg('#w-msg1','Connecting…');this.disabled=true;var btn=this;
  var done=function(){btn.disabled=false};
  if(file){var f=$('#w-file').files[0];if(!f){msg('#w-msg1','Choose the export file.',true);return done()}
-  f.text().then(function(t){var w=readWxr(t);state.wxr=w;state.info=w.info;state.creds={url:w.info.url};return call('previous',{url:w.info.url})}).then(function(r){preview(r.previous);msg('#w-msg1','');done()}).catch(function(x){msg('#w-msg1',x.message,true);done()});return}
+  f.text().then(function(t){var w=readWxr(t);w.info.cms=$('#w-cms').value;state.wxr=w;state.info=w.info;state.creds={url:w.info.url};return call('previous',{url:w.info.url})}).then(function(r){preview(r.previous);msg('#w-msg1','');done()}).catch(function(x){msg('#w-msg1',x.message,true);done()});return}
  state.wxr=null;state.creds=creds();call('connect',{creds:state.creds}).then(function(r){state.info=r.info;preview(r.previous);msg('#w-msg1','');done()}).catch(function(x){msg('#w-msg1',x.message,true);done()})};
 function preview(prev){
  var i=state.info;$('#w-site').textContent=i.name||i.url;
- var how=i.mode==='companion'?'BizzCMS Migrator plugin':i.mode==='wxr'?'export file':(i.can.drafts?'REST API with application password':'public REST API (published content only)');
+ var how=i.mode==='companion'?'BizzCMS Migrator':i.mode==='wxr'?'export file':i.mode==='crawl'?'public pages':(i.cms&&i.cms!=='wordpress')?'its own API':(i.can.drafts?'REST API with application password':'public REST API (published content only)');
  $('#w-siteinfo').textContent=i.url+' · read through: '+how+(i.seo?' · SEO plugin: '+i.seo:'')+(i.multilingual?' · languages: '+i.multilingual.plugin+(i.multilingual.languages&&i.multilingual.languages.length?' ('+i.multilingual.languages.join(', ')+')':''):'');
  var rows=[['Posts','post'],['Pages','page'],['Images and files','attachment'],['Categories','category'],['Tags','post_tag'],['Menus','menu'],['Redirects','redirect']];
  $('#w-counts').innerHTML=rows.filter(function(r){return i.counts[r[1]]!=null}).map(function(r){return'<tr><td>'+r[0]+'</td><td>'+e(i.counts[r[1]])+'</td></tr>'}).join('');

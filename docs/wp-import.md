@@ -1,8 +1,25 @@
-# WordPress Import
+# Site import
 
-Moves a WordPress site into BizzCMS and converts its theme. Admin › Plugins › **WordPress Import** (install it once), then Admin › **WordPress Import**.
+Moves a site into BizzCMS and converts its theme. Admin › Plugins › **Site import** (install it once; id `wp-import`, earlier name "WordPress Import"), then Admin › **Site import**. Step 1 asks what the old site runs on.
 
-## What comes over
+## Systems
+
+| The old site runs on | How it is read | What you enter | What comes over |
+|---|---|---|---|
+| WordPress | BizzCMS Migrator plugin, REST API, or export file (see below) | address + key, or user + application password, or the `.xml` file | everything in the table below |
+| Drupal 9, 10, 11 | Core **JSON:API** (`/jsonapi`). With the **BizzCMS Migrator** Drupal module (repo `bizzcms-drupal-migrator`) and its key: also drafts, menus, redirects, translations and Metatag SEO | address (+ module key) | content type `page` → pages, other types → posts; vocabulary `tags` → tags, others → categories; files; Metatag SEO; path aliases |
+| Joomla 4, 5 | Core Web Services API (`/api/index.php/v1`) | address + Super User **Joomla API Token** | articles (articles with a "Single Article" menu item → pages, others → posts), categories, tags, menus, redirects (com_redirect), meta description, robots |
+| Ghost 5+ | Content API | address + **Content API key** (Settings › Integrations › custom integration) | published posts, pages, tags, navigation menus, SEO fields, feature images |
+| Webflow | Data API v2 (`api.webflow.com`) | address + **site API token** (read: sites, pages, CMS, assets) | blog collection items → posts (`/<collection>/<slug>/`), category/tag collections, static pages (content read from the published page), assets |
+| Umbraco 13+ | Content Delivery API (`/umbraco/delivery/api/v2`) | address (+ Delivery API key if public access is off) | blog-like content types → posts, the rest → pages; rich text and Block List / Block Grid text; media library; tags; languages |
+| Squarespace | Its **export file** (Settings › Import & export › Export, WordPress format) through the export-file reader; a live address is read page by page | `.xml` file, or address | posts, pages, images |
+| Any other website (Wix, Blogger, Weebly, sites on other .NET or PHP systems, hand-made HTML) | The public pages as a visitor sees them: `sitemap.xml` (from robots.txt), or the links from the home page | address | pages and posts (blog/news/dated addresses → posts) with title, text, description, canonical, social image, dates, header menu |
+
+Every reader answers in the same shapes (`types.ts`), so batches, media, SEO, redirects, re-runs and the report work the same for all of them. Keys and tokens are never stored: the wizard sends them with each batch.
+
+Limits: Joomla's API gives article text with the intro and the rest already joined (no excerpt), and its addresses are rebuilt from menus and categories, so with "Keep the old addresses" check the redirects after the import. The any-website reader reads at most 2,000 addresses, 4 pages per batch, and stays under the 50 outgoing requests a Worker may make per request on the free plan (crawl: 45 pages; links found but not read are still listed).
+
+## What comes over (WordPress)
 
 | WordPress | BizzCMS |
 |---|---|
@@ -17,7 +34,7 @@ Moves a WordPress site into BizzCMS and converts its theme. Admin › Plugins �
 
 Statuses: published stays published; drafts, pending, scheduled and private come in as **drafts** (noted in the report). Trash and revisions are skipped. Audio, video and other file types stay on the old site (the report lists them; links keep the old full address).
 
-## Three ways to read the old site
+## Three ways to read a WordPress site
 
 1. **BizzCMS Migrator plugin (best).** Install the free WordPress plugin `bizzcms-migrator` (repo `bizzcms-wp-migrator`), Tools › Move to BizzCMS › Create a key, paste site address + key. Reads everything: drafts, menus with locations, redirects, rendered content, SEO from Yoast/Rank Math, translations, theme palette. The key is stored only as a hash on the WordPress site; remove it (or deactivate the plugin) when done.
 2. **REST API.** Site address only: published posts, pages, media, categories, tags, Yoast SEO. With a WordPress user name + **application password** (Users › Profile) also drafts and menus.
@@ -62,12 +79,16 @@ Tab **AI**: Off, any **OpenAI-compatible API** (OpenAI, Anthropic, OpenRouter, M
 
 ## Code
 
-- `src/plugins/wp-import/` – `source.ts` (reading: Migrator plugin, REST, safe fetch), `importer.ts` (jobs, batches, map, documents, media, menus, redirects, links), `content.ts` (HTML clean-up, export-file content → HTML), `theme.ts` (theme convert), `admin.ts` (wizard, API, export-file reader in the browser), `index.ts` (plugin, install, menu).
+- `src/plugins/wp-import/` – `source.ts` (the `ImportSource` interface every reader implements, `BaseSource`, the WordPress reader: Migrator plugin, REST, safe fetch), `sources/` (one file per system: `drupal.ts`, `joomla.ts`, `ghost.ts`, `webflow.ts`, `umbraco.ts`, `website.ts`; `migrator.ts` for BizzCMS Migrator modules on other systems, see [migrator-protocol.md](migrator-protocol.md); `extract.ts` reads the main content of a rendered page; `index.ts` picks the reader), `importer.ts` (jobs, batches, map, documents, media, menus, redirects, links), `content.ts` (HTML clean-up, export-file content → HTML), `theme.ts` (theme convert), `admin.ts` (wizard, API, export-file reader in the browser), `index.ts` (plugin, install, menu).
 - `src/menus.ts` – menus store and Admin › Menus; `siteMenu(db, 'header')`, `menuHtml(items)` for sites.
 - `src/site-theme.ts`, `src/theme-site.ts` – stored theme and the themed public pages.
 - Tables: `bizz_wp_jobs`, `bizz_wp_map`, `bizz_wp_log`; settings keys `menus`, `theme.active`, `theme.draft`, `ai.settings` in `bizz_settings`.
 - Safety: only http(s) addresses, no IP addresses or internal host names (except when BizzCMS itself runs on localhost), credentials never follow a redirect to another host, answers size-limited, admins only.
 
 ## Tested
+
+Other systems (2026-12-19, local): **Ghost** – the public Ghost demo site through the wizard API: 15 posts, 4 pages, 8 tags, 2 menus, 15 images, 0 errors; a re-run reports all 19 items as already here. **Any website** – bizzcms.com: 4 posts and 4 pages from its sitemap, 17 files, 7 redirects, 0 errors. **Drupal, Joomla, Webflow, Umbraco** – built from each system's documentation and source, typechecked, not yet run against a real site (Drupal needs a Drupal site with JSON:API on, Joomla a token, Webflow a token, Umbraco 13+ with the Delivery API on).
+
+WordPress:
 
 Locally against a WordPress test site (theme unit test data, Yoast SEO, the Migrator plugin): 59 posts, 23 pages, 37 files, 68 categories, 114 tags, 6 menus through the plugin, the REST API and an export file; re-runs update only changed items and keep items edited in BizzCMS.
