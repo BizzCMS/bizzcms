@@ -5,7 +5,7 @@
 // addresses when they were kept), /blog/<slug>/, the posts list (/blog/ or the theme's postsPath), category, tag and
 // author lists (/category/<slug>/, /tag/<slug>/, /author/<slug>/ and the same under /blog/), /page/<n>/ pagination.
 // Old addresses that moved are answered by the SEO plugin's redirects first.
-import { loadTheme, fill, baseCss, BASE, type Theme } from './theme'
+import { loadTheme, fill, baseCss, BASE, type Theme } from './site-theme'
 import { siteMenu, menuHtml } from './menus'
 import { seoSettings, seoHead, socialTags, seoRedirect, seoRobots, seoSitemap, seoLlms, seoFeed, seoIndexNowKey, setPublicRoutes, type SitemapRoutes } from './plugins/seo'
 

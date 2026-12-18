@@ -8,7 +8,7 @@
 // 3. Optional page screenshot (Cloudflare Browser Rendering, when BROWSER_RENDERING_TOKEN + account id are set) is
 //    sent to vision models.
 import { aiChat, aiReady, aiSettings, parseJsonAnswer, type AiEnv } from '../../ai'
-import { BASE, DEFAULT_TOKENS, cleanTokens, safeCss, safeTemplate, safeFontsUrl, type Theme, type ThemeTokens } from '../../theme'
+import { BASE, DEFAULT_TOKENS, cleanTokens, safeCss, safeTemplate, safeFontsUrl, type Theme, type ThemeTokens } from '../../site-theme'
 import { WpSource, safeFetch, readLimited, pathOf, stripTags } from './source'
 
 export interface Extract {

@@ -2,7 +2,7 @@
 // settings and past imports. The page drives the import: it calls POST /admin/wp-import/api once per batch, so a
 // large site never runs in one request. Site passwords and connection keys are sent with each call and never stored.
 import { aiSettings, saveAiSettings, aiReady, aiChat, type AiEnv } from '../../ai'
-import { loadTheme, saveTheme } from '../../theme'
+import { loadTheme, saveTheme } from '../../site-theme'
 import { WpSource, siteBase, SourceError, unsafeUrl } from './source'
 import { createJob, loadJob, listJobs, jobLog, step, ingest, saveJob, sourceSummary, sourceKey, type Ctx, type JobOptions, type Uploader, type IngestBatch } from './importer'
 import { convertTheme, screenshot, themeFiles } from './theme'

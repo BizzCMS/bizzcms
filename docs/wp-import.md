@@ -64,7 +64,7 @@ Tab **AI**: Off, any **OpenAI-compatible API** (OpenAI, Anthropic, OpenRouter, M
 
 - `src/plugins/wp-import/` – `source.ts` (reading: Migrator plugin, REST, safe fetch), `importer.ts` (jobs, batches, map, documents, media, menus, redirects, links), `content.ts` (HTML clean-up, export-file content → HTML), `theme.ts` (theme convert), `admin.ts` (wizard, API, export-file reader in the browser), `index.ts` (plugin, install, menu).
 - `src/menus.ts` – menus store and Admin › Menus; `siteMenu(db, 'header')`, `menuHtml(items)` for sites.
-- `src/theme.ts`, `src/theme-site.ts` – stored theme and the themed public pages.
+- `src/site-theme.ts`, `src/theme-site.ts` – stored theme and the themed public pages.
 - Tables: `bizz_wp_jobs`, `bizz_wp_map`, `bizz_wp_log`; settings keys `menus`, `theme.active`, `theme.draft`, `ai.settings` in `bizz_settings`.
 - Safety: only http(s) addresses, no IP addresses or internal host names (except when BizzCMS itself runs on localhost), credentials never follow a redirect to another host, answers size-limited, admins only.
 
