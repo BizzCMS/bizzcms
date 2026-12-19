@@ -27,8 +27,11 @@ export class MigratorSource extends BaseSource {
   }
 
   async info(): Promise<WpInfo> {
-    const { data } = await this.call<Omit<WpInfo, 'mode' | 'can' | 'url'>>('info')
-    return { ...data, url: this.base, mode: 'companion', cms: this.cms, can: { drafts: true, menus: true, redirects: Boolean((data as { redirects?: unknown }).redirects ?? true) } }
+    const { data } = await this.call<Omit<WpInfo, 'mode' | 'can' | 'url' | 'redirects'> & { redirects?: string | boolean | null }>('info')
+    // Modules answer redirects as true/false (Drupal) or as the redirect plugin's name (WordPress).
+    const r = data.redirects
+    const redirects = typeof r === 'string' ? r : r ? 'Redirect module' : null
+    return { ...data, redirects, url: this.base, mode: 'companion', cms: this.cms, can: { drafts: true, menus: true, redirects: Boolean(redirects) } }
   }
   async terms(taxonomy: 'category' | 'post_tag', page: number, perPage: number): Promise<Paged<WpTerm>> {
     const r = await this.call<WpTerm[]>('terms', { taxonomy, page, per_page: perPage }); return { items: r.data, pages: r.pages, total: r.total }
