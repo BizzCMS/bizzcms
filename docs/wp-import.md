@@ -87,7 +87,9 @@ Tab **AI**: Off, any **OpenAI-compatible API** (OpenAI, Anthropic, OpenRouter, M
 
 ## Tested
 
-Other systems (2026-12-19, local): **Ghost** – the public Ghost demo site through the wizard API: 15 posts, 4 pages, 8 tags, 2 menus, 15 images, 0 errors; a re-run reports all 19 items as already here. **Any website** – bizzcms.com: 4 posts and 4 pages from its sitemap, 17 files, 7 redirects, 0 errors. **Drupal, Joomla, Webflow, Umbraco** – built from each system's documentation and source, typechecked, not yet run against a real site (Drupal needs a Drupal site with JSON:API on, Joomla a token, Webflow a token, Umbraco 13+ with the Delivery API on).
+Other systems (2026-12-19, local): **Ghost** – the public Ghost demo site through the wizard API: 15 posts, 4 pages, 8 tags, 2 menus, 15 images, 0 errors; a re-run reports all 19 items as already here. **Any website** – bizzcms.com: 4 posts and 4 pages from its sitemap, 17 files, 7 redirects, 0 errors. **Drupal 11** (local test site, SQLite, Metatag + Redirect modules): through JSON:API 6 posts, 3 pages, 3 tags, 7 files, 0 errors; through the BizzCMS Migrator module also the draft, the main menu and the redirect; settings page and key rotation checked. **Joomla, Webflow, Umbraco** – built from each system's documentation and source, typechecked, not yet run against a real site (Joomla needs a token, Webflow a token, Umbraco 13+ with the Delivery API on).
+
+Downloads of the companions: bizzcms.com/migrator (WordPress plugin, Drupal module).
 
 WordPress:
 
