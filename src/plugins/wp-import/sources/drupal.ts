@@ -102,7 +102,7 @@ export class DrupalSource extends BaseSource {
       if (skip >= b.count) { skip -= b.count; continue }
       const take = Math.min(want, LIMIT, b.count - skip)
       const q = await query(b)
-      const doc = await this.get(`${b.href}?page[offset]=${skip}&page[limit]=${take}&sort=drupal_internal__${b.name.startsWith('taxonomy') ? 'tid' : 'nid'}${q}`)
+      const doc = await this.get(`${b.href}?page[offset]=${skip}&page[limit]=${take}&sort=drupal_internal__${b.name.startsWith('taxonomy') ? 'tid' : b.name === 'file--file' ? 'fid' : 'nid'}${q}`)
       out.push({ doc, bucket: b })
       want -= doc.data.length
       skip = 0
